@@ -74,11 +74,15 @@ def run_command(line: str) -> bool:
     
     output_file = None
     output_type = "std"
+    mode = 'w'
 
     if ">" in parts:
         op_index = parts.index(">")
     elif "1>" in parts:
         op_index = parts.index("1>")
+    elif ">>" in parts:
+        op_index = parts.index(">>")
+        mode = 'a'
     elif "2>" in parts:
         op_index = parts.index("2>")
         output_type = "err"
@@ -88,7 +92,7 @@ def run_command(line: str) -> bool:
     if op_index != -1:
         file_name = parts[op_index + 1]
         try:
-            output_file = open(file_name, 'w', encoding="utf-8")
+            output_file = open(file_name, mode, encoding="utf-8")
             if output_type == "std":
                 sys.stdout = output_file
             else:
