@@ -36,6 +36,26 @@ def get_completions(prefix: str) -> list[str]:
     return sorted(list(matches))
 
 
+def get_file_completions(prefix: str) -> list[str]:
+    dir_name, file_prefix = os.path.split(prefix)
+    
+    search_dir = dir_name if dir_name else "."
+    
+    try:
+        matches = []
+        for file in os.listdir(search_dir):
+            if file.startswith(file_prefix):
+                if dir_name:
+                    matches.append(os.path.join(dir_name, file))
+                else:
+                    matches.append(file)
+                    
+        return sorted(matches)
+        
+    except (FileNotFoundError, PermissionError):
+        return []
+
+
 def read_line_with_autocomplete() -> str:
     old_settings = termios.tcgetattr(sys.stdin)
     buffer = []
@@ -55,14 +75,19 @@ def read_line_with_autocomplete() -> str:
             elif char == '\t':
                 current_text = "".join(buffer)
                 
-                matches = get_completions(current_text)
+                if " " in buffer:
+                    prefix_to_complete = current_text.rsplit(" ", 1)[-1]
+                    matches = get_file_completions(prefix_to_complete)
+                else:
+                    prefix_to_complete = current_text
+                    matches = get_completions(prefix_to_complete)
                 
                 if not matches:
                     sys.stdout.write('\a')
                     sys.stdout.flush()
                 
                 if len(matches) == 1:
-                    completion = matches[0][len(current_text):] + " "
+                    completion = matches[0][len(prefix_to_complete):] + " "
                     buffer.extend(list(completion))
                     sys.stdout.write(completion)
                     sys.stdout.flush()
@@ -70,8 +95,8 @@ def read_line_with_autocomplete() -> str:
                 else:
                     common_prefix = os.path.commonprefix(matches)
                     
-                    if len(common_prefix) > len(current_text):
-                        completion = common_prefix[len(current_text):]
+                    if len(common_prefix) > len(prefix_to_complete):
+                        completion = common_prefix[len(prefix_to_complete):]
                         buffer.extend(list(completion))
                         sys.stdout.write(completion)
                         sys.stdout.write('\a')
