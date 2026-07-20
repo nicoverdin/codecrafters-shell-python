@@ -39,6 +39,7 @@ def get_completions(prefix: str) -> list[str]:
 def read_line_with_autocomplete() -> str:
     old_settings = termios.tcgetattr(sys.stdin)
     buffer = []
+    tab_pressed_once = False
     
     try:
         tty.setcbreak(sys.stdin.fileno())
@@ -75,12 +76,19 @@ def read_line_with_autocomplete() -> str:
                         sys.stdout.write(completion)
                         sys.stdout.write('\a')
                         sys.stdout.flush()
+                        tab_pressed_once = False
                         
                     else:
-                        sys.stdout.write('\n')
-                        print("  ".join(matches))
-                        sys.stdout.write("$ " + "".join(buffer))
-                        sys.stdout.flush()
+                        if not tab_pressed_once:
+                            sys.stdout.write('\a')
+                            sys.stdout.flush()
+                            tab_pressed_once = True
+                        else:
+                            sys.stdout.write('\n')
+                            print("  ".join(matches))
+                            sys.stdout.write("$ " + "".join(buffer))
+                            sys.stdout.flush()
+                            tab_pressed_once = False
             
             elif char == '\x7f':
                 if buffer:
