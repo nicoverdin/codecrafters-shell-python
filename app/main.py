@@ -1,29 +1,73 @@
 import sys
+from collections.abc import Callable
+import shutil
 
 
-BUILTIN = ["exit", "echo", "type"]
+Builtin = Callable[[list[str]], bool]
+BUILTINS = {"exit", "echo", "type"}
 
 
-def main():
+def echo(arguments: list[str]) -> bool:
+    print(" ".join(arguments))
+    
+    return True
+
+
+def exit_shell(_:list[str]) -> bool:
+    return False
+
+
+def type_command(arguments: list[str]) -> bool:
+    if not arguments:
+        print("type: missing argument")
+        return True
+    
+    command = arguments[0]
+    if command in BUILTINS:
+        print(f"{command} is a shell builtin")
+    elif executable := shutil.which(command):
+        print(f"{command} is {executable}")
+    else:
+        print(f"{command}: not found")
+    
+    return True
+
+
+COMMANDS: dict[str, Builtin] = {
+    "echo": echo,
+    "exit": exit_shell,
+    "type": type_command,
+}
+
+
+def run_command(line: str) -> bool:
+    parts = line.split()
+    
+    if not parts:
+        return True
+    
+    command, *arguments = parts
+    if builtin := COMMANDS.get(command):
+        return builtin(arguments)
+    
+    print(f"{command}: command not found")
+
+    return True
+
+
+def main() -> None:
     while(True):
         sys.stdout.write("$ ")
-        command = input()
+        sys.stdout.flush()
         
-        if command == "exit":
+        line = sys.stdin.readline()
+        
+        if not line:
             break
         
-        if command.startswith("echo "):
-            print(command[5:])
-        
-        elif command.startswith("type "):
-            if command[5:] in BUILTIN:
-                print(f"{command[5:]} is a shell builtin")
-            else:
-                print(f"{command[5:]}: not found")
-        
-        else:
-            print(f"{command}: command not found")
-    
+        if not run_command(line):
+            break
+            
 
 if __name__ == "__main__":
     main()
