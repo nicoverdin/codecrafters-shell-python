@@ -76,17 +76,19 @@ def run_command(line: str) -> bool:
     if ">" in parts:
         op_index = parts.index(">")
     elif "1>" in parts:
-        op_index = parts.index(">")
+        op_index = parts.index("1>")
     else:
         op_index = -1
     
     if op_index != -1:
         file_name = parts[op_index + 1]
-        output_file = open(file_name, 'w', encoding="utf-8")
-
-        sys.stdout = output_file
-        
-        del parts[op_index:op_index + 2]
+        try:
+            output_file = open(file_name, 'w', encoding="utf-8")
+            sys.stdout = output_file
+            del parts[op_index:op_index + 2]
+        except FileNotFoundError:
+            print(f"bash: {file_name}: No such file or directory")
+            return True
     
     command, *arguments = parts
     if builtin := COMMANDS.get(command):
