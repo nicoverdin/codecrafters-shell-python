@@ -73,10 +73,13 @@ def read_line_with_autocomplete() -> str:
                         completion = common_prefix[len(current_text):]
                         buffer.extend(list(completion))
                         sys.stdout.write(completion)
+                        sys.stdout.write('\a')
                         sys.stdout.flush()
                         
                     else:
-                        sys.stdout.write('\a')
+                        sys.stdout.write('\n')
+                        print("  ".join(matches))
+                        sys.stdout.write("$ " + "".join(buffer))
                         sys.stdout.flush()
             
             elif char == '\x7f':
