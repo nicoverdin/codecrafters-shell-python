@@ -89,6 +89,10 @@ def run_command(line: str) -> bool:
     elif "2>" in parts:
         op_index = parts.index("2>")
         output_type = "err"
+    elif "2>>" in parts:
+        op_index = parts.index("2>>")
+        output_type = "err"
+        mode = 'a'
     else:
         op_index = -1
     
