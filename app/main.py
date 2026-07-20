@@ -8,6 +8,7 @@ import os
 Builtin = Callable[[list[str]], bool]
 BUILTINS = {"exit", "echo", "type", "pwd", "cd"}
 HOME = os.getenv("HOME")
+original_stdout = sys.stdout
 
 
 def echo(arguments: list[str]) -> bool:
@@ -36,7 +37,7 @@ def type_command(arguments: list[str]) -> bool:
     return True
 
 
-def pwd_command(_: list[str]) -> bool:
+def print_working_directory(_: list[str]) -> bool:
     print(os.getcwd())
     return True
 
@@ -59,7 +60,7 @@ COMMANDS: dict[str, Builtin] = {
     "echo": echo,
     "exit": exit_shell,
     "type": type_command,
-    "pwd": pwd_command,
+    "pwd": print_working_directory,
     "cd": change_directory,
 }
 
@@ -70,17 +71,42 @@ def run_command(line: str) -> bool:
     if not parts:
         return True
     
+    output_file = None
+
+    if ">" in parts:
+        op_index = parts.index(">")
+    elif "1>" in parts:
+        op_index = parts.index(">")
+    else:
+        op_index = -1
+    
+    if op_index != -1:
+        file_name = parts[op_index + 1]
+        output_file = open(file_name, 'w', encoding="utf-8")
+
+        sys.stdout = output_file
+        
+        del parts[op_index:op_index + 2]
+    
     command, *arguments = parts
     if builtin := COMMANDS.get(command):
-        return builtin(arguments)
+        result = builtin(arguments)
     
     elif shutil.which(command):
-        subprocess.run(parts)
-        return True
-    
-    print(f"{command}: command not found")
+        if output_file:
+            subprocess.run(parts, stdout=output_file)
+        else:
+            subprocess.run(parts)
+        result = True
+    else:
+        print(f"{command}: command not found")
+        result = True
 
-    return True
+    if output_file:
+        sys.stdout = original_stdout
+        output_file.close()
+
+    return result
 
 
 def main() -> None:
