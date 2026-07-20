@@ -8,7 +8,7 @@ import termios
 
 
 Builtin = Callable[[list[str]], bool]
-BUILTINS = {"exit", "echo", "type", "pwd", "cd"}
+BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete"}
 HOME = os.getenv("HOME")
 original_stdout = sys.stdout
 original_stderr = sys.stderr
