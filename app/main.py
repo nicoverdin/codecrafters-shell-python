@@ -1,6 +1,9 @@
 import sys
 
 
+BUILTIN = ["exit", "echo", "type"]
+
+
 def main():
     while(True):
         sys.stdout.write("$ ")
@@ -11,6 +14,12 @@ def main():
         
         if command.startswith("echo "):
             print(command[5:])
+        
+        if command.startswith("type "):
+            if command[5:] in BUILTIN:
+                print(f"{command[5:]} is a shell builtin")
+            else:
+                print(f"{command[5:]}: not found")
         
         else:
             print(f"{command}: command not found")
