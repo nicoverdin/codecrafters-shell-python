@@ -9,6 +9,7 @@ Builtin = Callable[[list[str]], bool]
 BUILTINS = {"exit", "echo", "type", "pwd", "cd"}
 HOME = os.getenv("HOME")
 original_stdout = sys.stdout
+original_stderr = sys.stderr
 
 
 def echo(arguments: list[str]) -> bool:
@@ -72,11 +73,15 @@ def run_command(line: str) -> bool:
         return True
     
     output_file = None
+    output_type = "std"
 
     if ">" in parts:
         op_index = parts.index(">")
     elif "1>" in parts:
         op_index = parts.index("1>")
+    elif "2>" in parts:
+        op_index = parts.index("2>")
+        output_type = "err"
     else:
         op_index = -1
     
@@ -84,7 +89,11 @@ def run_command(line: str) -> bool:
         file_name = parts[op_index + 1]
         try:
             output_file = open(file_name, 'w', encoding="utf-8")
-            sys.stdout = output_file
+            if output_type == "std":
+                sys.stdout = output_file
+            else:
+                sys.stderr = output_file
+
             del parts[op_index:op_index + 2]
         except FileNotFoundError:
             print(f"bash: {file_name}: No such file or directory")
@@ -95,10 +104,14 @@ def run_command(line: str) -> bool:
         result = builtin(arguments)
     
     elif shutil.which(command):
+        kwargs = {}
         if output_file:
-            subprocess.run(parts, stdout=output_file)
-        else:
-            subprocess.run(parts)
+            if output_type == "std":
+                kwargs["stdout"] = output_file
+            else:
+                kwargs["stderr"] = output_file
+        
+        subprocess.run(parts, **kwargs)
         result = True
     else:
         print(f"{command}: command not found")
@@ -106,6 +119,7 @@ def run_command(line: str) -> bool:
 
     if output_file:
         sys.stdout = original_stdout
+        sys.stderr = original_stderr
         output_file.close()
 
     return result
