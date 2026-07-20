@@ -14,6 +14,28 @@ original_stdout = sys.stdout
 original_stderr = sys.stderr
 
 
+def get_completions(prefix: str) -> list[str]:
+    matches = {cmd for cmd in BUILTINS if cmd.startswith(prefix)}
+    
+    path_env = os.environ.get("PATH", "")
+    for path_dir in path_env.split(os.pathsep):
+        if not os.path.isdir(path_dir):
+            continue
+        
+        try:
+            for filename in os.listdir(path_dir):
+                if filename.startswith(prefix):
+                    full_path = os.path.join(path_dir, filename)
+                    
+                    if os.path.isfile(full_path) and os.access(full_path, os.X_OK):
+                        matches.add(filename)
+        
+        except PermissionError:
+            pass
+    
+    return sorted(list(matches))
+
+
 def read_line_with_autocomplete() -> str:
     old_settings = termios.tcgetattr(sys.stdin)
     buffer = []
@@ -32,19 +54,30 @@ def read_line_with_autocomplete() -> str:
             elif char == '\t':
                 current_text = "".join(buffer)
                 
-                if "echo".startswith(current_text) and current_text != "echo":
-                    completion = "echo "[len(current_text):]
-                    buffer.extend(list(completion))
-                    sys.stdout.write(completion)
-                    sys.stdout.flush()
-                elif "exit".startswith(current_text) and current_text != "echo":
-                    completion = "exit "[len(current_text):]
-                    buffer.extend(list(completion))
-                    sys.stdout.write(completion)
-                    sys.stdout.flush()
-                else:
+                matches = get_completions(current_text)
+                
+                if not matches:
                     sys.stdout.write('\a')
                     sys.stdout.flush()
+                
+                if len(matches) == 1:
+                    completion = matches[0][len(current_text):] + " "
+                    buffer.extend(list(completion))
+                    sys.stdout.write(completion)
+                    sys.stdout.flush()
+                
+                else:
+                    common_prefix = os.path.commonprefix(matches)
+                    
+                    if len(common_prefix) > len(current_text):
+                        completion = common_prefix[len(current_text):]
+                        buffer.extend(list(completion))
+                        sys.stdout.write(completion)
+                        sys.stdout.flush()
+                        
+                    else:
+                        sys.stdout.write('\a')
+                        sys.stdout.flush()
             
             elif char == '\x7f':
                 if buffer:
