@@ -86,11 +86,18 @@ def read_line_with_autocomplete() -> str:
                     sys.stdout.write('\a')
                     sys.stdout.flush()
                 
-                if len(matches) == 1:
-                    completion = matches[0][len(prefix_to_complete):] + " "
+                elif len(matches) == 1:
+                    completion = matches[0][len(prefix_to_complete):]
+                    
+                    if " " in current_text and os.path.isdir(matches[0]):
+                        completion += "/"
+                    else:
+                        completion += " "
+
                     buffer.extend(list(completion))
                     sys.stdout.write(completion)
                     sys.stdout.flush()
+                    tab_pressed_once = False
                 
                 else:
                     common_prefix = os.path.commonprefix(matches)
@@ -120,6 +127,8 @@ def read_line_with_autocomplete() -> str:
                     buffer.pop()
                     sys.stdout.write('\b \b')
                     sys.stdout.flush()
+                
+                tab_pressed_once = False
         
             else:
                 buffer.append(char)
