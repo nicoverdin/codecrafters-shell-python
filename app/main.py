@@ -3,6 +3,8 @@ from collections.abc import Callable
 import shutil
 import subprocess
 import os
+import tty
+import termios
 
 
 Builtin = Callable[[list[str]], bool]
@@ -10,6 +12,55 @@ BUILTINS = {"exit", "echo", "type", "pwd", "cd"}
 HOME = os.getenv("HOME")
 original_stdout = sys.stdout
 original_stderr = sys.stderr
+
+
+def read_line_with_autocomplete() -> str:
+    old_settings = termios.tcgetattr(sys.stdin)
+    buffer = []
+    
+    try:
+        tty.setcbreak(sys.stdin.fileno())
+        
+        while True:
+            char = sys.stdin.read(1)
+            
+            if char == '\n':
+                sys.stdout.write('\n')
+                sys.stdout.flush()
+                break
+            
+            elif char == '\t':
+                current_text = "".join(buffer)
+                
+                if "echo".startswith(current_text) and current_text != "echo":
+                    completion = "echo "[len(current_text):]
+                    buffer.extend(list(completion))
+                    sys.stdout.write(completion)
+                    sys.stdout.flush()
+                elif "exit".startswith(current_text) and current_text != "echo":
+                    completion = "exit "[len(current_text):]
+                    buffer.extend(list(completion))
+                    sys.stdout.write(completion)
+                    sys.stdout.flush()
+                else:
+                    sys.stdout.write('\a')
+                    sys.stdout.flush()
+            
+            elif char == '\x7f':
+                if buffer:
+                    buffer.pop()
+                    sys.stdout.write('\b \b')
+                    sys.stdout.flush()
+        
+            else:
+                buffer.append(char)
+                sys.stdout.write(char)
+                sys.stdout.flush()
+        
+    finally:
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_settings)
+    
+    return "".join(buffer)
 
 
 def echo(arguments: list[str]) -> bool:
@@ -129,8 +180,6 @@ def run_command(line: str) -> bool:
         result = True
 
     if output_file:
-        sys.stdout = original_stdout
-        sys.stderr = original_stderr
         output_file.close()
 
     return result
@@ -138,10 +187,12 @@ def run_command(line: str) -> bool:
 
 def main() -> None:
     while(True):
+        sys.stdout = original_stdout
+        sys.stderr = original_stderr
         sys.stdout.write("$ ")
         sys.stdout.flush()
         
-        line = sys.stdin.readline()
+        line = read_line_with_autocomplete()
         
         if not line:
             break
