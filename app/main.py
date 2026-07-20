@@ -29,7 +29,7 @@ def load_rc_file() -> None:
                 if not line or line.startswith("#"):
                     continue
                 
-                run_command(line)
+                # run_command(line)
     
     except Exception as e:
         print(f"Error cargando {rc_path}: {e}", file=sys.stderr)
