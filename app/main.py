@@ -7,6 +7,7 @@ import os
 
 Builtin = Callable[[list[str]], bool]
 BUILTINS = {"exit", "echo", "type", "pwd", "cd"}
+HOME = os.getenv("HOME")
 
 
 def echo(arguments: list[str]) -> bool:
@@ -42,8 +43,11 @@ def pwd_command(_: list[str]) -> bool:
 
 def change_directory(arguments: list[str]) -> bool:
     directory = arguments[0]
+    if directory == "~":
+        directory = HOME
+
     try:
-        os.chdir(directory)
+        os.chdir(str(directory))
         
     except:
         print(f"cd: {directory}: No such file or directory")
