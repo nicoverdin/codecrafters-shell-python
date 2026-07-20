@@ -2,10 +2,11 @@ import sys
 from collections.abc import Callable
 import shutil
 import subprocess
+from pathlib import Path
 
 
 Builtin = Callable[[list[str]], bool]
-BUILTINS = {"exit", "echo", "type"}
+BUILTINS = {"exit", "echo", "type", "pwd"}
 
 
 def echo(arguments: list[str]) -> bool:
@@ -34,10 +35,16 @@ def type_command(arguments: list[str]) -> bool:
     return True
 
 
+def pwd_command(_: list[str]) -> bool:
+    print(Path.cwd())
+    return True
+
+
 COMMANDS: dict[str, Builtin] = {
     "echo": echo,
     "exit": exit_shell,
     "type": type_command,
+    "pwd": pwd_command,
 }
 
 
