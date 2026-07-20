@@ -189,7 +189,7 @@ def change_directory(arguments: list[str]) -> bool:
 def complete_command(arguments: list[str]) -> bool:
     command = arguments[-1]
     if "-p" in arguments:
-        print(f"{command}: no completion specification")
+        print(f"complete: {command}: no completion specification")
         return True
 
     return True
