@@ -9,9 +9,30 @@ import termios
 
 Builtin = Callable[[list[str]], bool]
 BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete"}
+COMPLETION_RULES = {}
 HOME = os.getenv("HOME")
 original_stdout = sys.stdout
 original_stderr = sys.stderr
+
+
+def load_rc_file() -> None:
+    rc_path = os.path.join(HOME, ".myshellrc")
+    
+    if not os.path.exists(rc_path):
+        return
+    
+    try:
+        with open(rc_path, 'r', encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                
+                if not line or line.startswith("#"):
+                    continue
+                
+                run_command(line)
+    
+    except Exception as e:
+        print(f"Error cargando {rc_path}: {e}", file=sys.stderr)
 
 
 def get_completions(prefix: str) -> list[str]:
@@ -188,9 +209,39 @@ def change_directory(arguments: list[str]) -> bool:
 
 def complete_command(arguments: list[str]) -> bool:
     command = arguments[-1]
-    if "-p" in arguments:
-        print(f"complete: {command}: no completion specification")
+    rc_path = os.path.join(HOME, ".myshellrc")
+    
+    if not arguments or (len(arguments) == 1 and arguments[0] == "-p"):
+        for cmd in sorted(COMPLETION_RULES.keys()):
+            print(f"complete {COMPLETION_RULES[cmd]} {cmd}")
         return True
+    
+    if arguments[0] == "-p" and len(arguments) == 2:
+        cmd = arguments[1]
+        if cmd in COMPLETION_RULES:
+            print(f"complete {COMPLETION_RULES[cmd]} {cmd}")
+        else:
+            print(f"bash: complete: {cmd}: no completion specification", file=sys.stderr)
+        return True
+    
+    if "-C" in arguments:
+        try:
+            with open(rc_path, 'w', encoding="utf-8") as f:
+                f.write("complete " + " ".join(arguments))
+        
+            rule_parts = []
+            for arg in arguments[:-1]:
+                if arg.startswith("-"):
+                    rule_parts.append(arg)
+                else:
+                    rule_parts.append(f"'{arg}'")
+            
+            rule = " ".join(rule_parts)
+            
+            COMPLETION_RULES[command] = rule
+        
+        except Exception as e:
+            print(f"Error cargando {rc_path}: {e}", file=sys.stderr)
 
     return True
 
@@ -274,6 +325,8 @@ def run_command(line: str) -> bool:
 
 
 def main() -> None:
+    load_rc_file()
+    
     while(True):
         sys.stdout = original_stdout
         sys.stderr = original_stderr
