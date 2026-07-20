@@ -186,12 +186,22 @@ def change_directory(arguments: list[str]) -> bool:
     return True
 
 
+def complete_command(arguments: list[str]) -> bool:
+    command = arguments[-1]
+    if "-p" in arguments:
+        print(f"{command}: no completion specification")
+        return True
+
+    return True
+
+
 COMMANDS: dict[str, Builtin] = {
     "echo": echo,
     "exit": exit_shell,
     "type": type_command,
     "pwd": print_working_directory,
     "cd": change_directory,
+    "complete": complete_command,
 }
 
 
