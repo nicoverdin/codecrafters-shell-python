@@ -117,7 +117,7 @@ def read_line_with_autocomplete() -> str:
                             tab_pressed_once = True
                         else:
                             sys.stdout.write('\n')
-                            print("  ".join(matches))
+                            print("  ".join([str(match) + "/" if os.path.isdir(matches[0]) else match for match in matches]))
                             sys.stdout.write("$ " + "".join(buffer))
                             sys.stdout.flush()
                             tab_pressed_once = False
