@@ -1,6 +1,7 @@
 import sys
 from collections.abc import Callable
 import shutil
+import subprocess
 
 
 Builtin = Callable[[list[str]], bool]
@@ -49,6 +50,10 @@ def run_command(line: str) -> bool:
     command, *arguments = parts
     if builtin := COMMANDS.get(command):
         return builtin(arguments)
+    
+    elif shutil.which(command):
+        subprocess.run(parts)
+        return True
     
     print(f"{command}: command not found")
 
