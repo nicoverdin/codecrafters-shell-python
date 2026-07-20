@@ -2,11 +2,11 @@ import sys
 from collections.abc import Callable
 import shutil
 import subprocess
-from pathlib import Path
+import os
 
 
 Builtin = Callable[[list[str]], bool]
-BUILTINS = {"exit", "echo", "type", "pwd"}
+BUILTINS = {"exit", "echo", "type", "pwd", "cd"}
 
 
 def echo(arguments: list[str]) -> bool:
@@ -36,7 +36,18 @@ def type_command(arguments: list[str]) -> bool:
 
 
 def pwd_command(_: list[str]) -> bool:
-    print(Path.cwd())
+    print(os.getcwd())
+    return True
+
+
+def change_directory(arguments: list[str]) -> bool:
+    directory = arguments[0]
+    try:
+        os.chdir(directory)
+        
+    except:
+        print(f"cd: {directory}: No such file or directory")
+    
     return True
 
 
@@ -45,6 +56,7 @@ COMMANDS: dict[str, Builtin] = {
     "exit": exit_shell,
     "type": type_command,
     "pwd": pwd_command,
+    "cd": change_directory,
 }
 
 
