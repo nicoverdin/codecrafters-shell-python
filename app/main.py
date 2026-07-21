@@ -255,7 +255,7 @@ def complete_command(arguments: list[str]) -> bool:
     if "-C" in arguments:
         try:
             with open(rc_path, 'a', encoding="utf-8") as f:
-                f.write("complete " + " ".join(arguments))
+                f.write("complete " + " ".join(arguments) + "\n")
         
             rule_parts = []
             for arg in arguments[:-1]:
