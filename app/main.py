@@ -332,6 +332,24 @@ COMMANDS: dict[str, Builtin] = {
 }
 
 
+def run_pipeline(cmd_1_parts: list[str], cmd_2_parts: list[str]) -> bool:
+    try:
+        p1 = subprocess.Popen(cmd_1_parts, stdout=subprocess.PIPE)
+        p2 = subprocess.Popen(cmd_2_parts, stdin=p1.stdout, stdout=subprocess.PIPE, text=True)
+        
+        p1.stdout.close()
+        
+        final_output, _ = p2.communicate()
+        
+        if final_output:
+            print(final_output, end="")
+            
+    except FileNotFoundError as e:
+        print(f"bash: command not found: {e.filename}", file=sys.stderr)
+        
+    return True
+
+
 def run_command(line: str) -> bool:
     parts = line.split()
     
@@ -366,6 +384,10 @@ def run_command(line: str) -> bool:
     if "&" in parts[-1]:
         background_exec = True
         del parts[-1]
+    
+    if "|" in parts:
+        op_index = parts.index("|")
+        run_pipeline(parts[:op_index], parts[op_index + 1:])
     
     if op_index != -1:
         file_name = parts[op_index + 1]
