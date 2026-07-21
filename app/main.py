@@ -237,7 +237,6 @@ def change_directory(arguments: list[str]) -> bool:
 
 def complete_command(arguments: list[str]) -> bool:
     command = arguments[-1]
-    rc_path = os.path.join(HOME, ".myshellrc")
     
     if not arguments or (len(arguments) == 1 and arguments[0] == "-p"):
         for cmd in sorted(COMPLETION_RULES.keys()):
@@ -253,24 +252,17 @@ def complete_command(arguments: list[str]) -> bool:
         return True
     
     if "-C" in arguments:
-        try:
-            with open(rc_path, 'a', encoding="utf-8") as f:
-                f.write("complete " + " ".join(arguments) + "\n")
+        rule_parts = []
+        for arg in arguments[:-1]:
+            if arg.startswith("-"):
+                rule_parts.append(arg)
+            else:
+                rule_parts.append(f"'{arg}'")
         
-            rule_parts = []
-            for arg in arguments[:-1]:
-                if arg.startswith("-"):
-                    rule_parts.append(arg)
-                else:
-                    rule_parts.append(f"'{arg}'")
-            
-            rule = " ".join(rule_parts)
-            
-            COMPLETION_RULES[command] = rule
+        rule = " ".join(rule_parts)
         
-        except Exception as e:
-            print(f"Error cargando {rc_path}: {e}", file=sys.stderr)
-
+        COMPLETION_RULES[command] = rule
+        
     return True
 
 
