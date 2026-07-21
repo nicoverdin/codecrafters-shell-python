@@ -336,38 +336,53 @@ COMMANDS: dict[str, Builtin] = {
 
 def run_pipeline(cmd_1_parts: list[str], cmd_2_parts: list[str]) -> bool:
     base_cmd_1 = cmd_1_parts[0]
+    base_cmd_2 = cmd_2_parts[0]
     
-    if base_cmd_1 in BUILTINS:
-        _, *arguments = cmd_1_parts
-        
+    left_is_builtin = base_cmd_1 in BUILTINS
+    
+    if left_is_builtin:
+        _, *args_1 = cmd_1_parts
         memory_buffer = io.StringIO()
         
         with redirect_stdout(memory_buffer):
-            builtin = COMMANDS.get(base_cmd_1)
-            
-            builtin(arguments)
-        
-        captured_text = memory_buffer.getvalue()
-        
-        try:
-            p2 = subprocess.Popen(cmd_2_parts, stdin=subprocess.PIPE, text=True)
-            p2.communicate(input=captured_text)
-        
-        except FileNotFoundError as e:
-            print(f"bash: command not found: {e.filename}", file=sys.stderr)
-    
+            builtin_1 = COMMANDS.get(base_cmd_1)
+            if builtin_1:
+                builtin_1(args_1)
+                
+        left_output = memory_buffer.getvalue()
     else:
         try:
             p1 = subprocess.Popen(cmd_1_parts, stdout=subprocess.PIPE)
-            p2 = subprocess.Popen(cmd_2_parts, stdin=p1.stdout)
-            
+        except FileNotFoundError as e:
+            print(f"bash: command not found: {e.filename}", file=sys.stderr)
+            return True
+
+    right_is_builtin = base_cmd_2 in BUILTINS
+    
+    if right_is_builtin:
+        if not left_is_builtin:
             p1.stdout.close()
+            p1.wait()
             
-            p2.wait()
+        _, *args_2 = cmd_2_parts
+        builtin_2 = COMMANDS.get(base_cmd_2)
+        
+        if builtin_2:
+            builtin_2(args_2)
+            
+    else:
+        try:
+            if left_is_builtin:
+                p2 = subprocess.Popen(cmd_2_parts, stdin=subprocess.PIPE, text=True)
+                p2.communicate(input=left_output)
+            else:
+                p2 = subprocess.Popen(cmd_2_parts, stdin=p1.stdout)
+                p1.stdout.close()
+                p2.wait()
                 
         except FileNotFoundError as e:
             print(f"bash: command not found: {e.filename}", file=sys.stderr)
-            
+
     return True
 
 
@@ -409,6 +424,7 @@ def run_command(line: str) -> bool:
     if "|" in parts:
         op_index = parts.index("|")
         run_pipeline(parts[:op_index], parts[op_index + 1:])
+        return True
     
     if op_index != -1:
         file_name = parts[op_index + 1]
