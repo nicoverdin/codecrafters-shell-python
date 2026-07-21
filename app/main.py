@@ -193,15 +193,6 @@ def read_line_with_autocomplete() -> str:
     return "".join(buffer)
 
 
-def clean_finished_jobs() -> None:
-    for process in BACKGROUND_JOBS:
-        if process.poll() is not None:
-            original_cmd = " ".join(process.args) if isinstance(process.args, list) else process.args
-            print(f"[{BACKGROUND_JOBS.index(process) + 1}]+ Done                    {original_cmd}")
-            
-            BACKGROUND_JOBS.remove(process)
-
-
 def echo(arguments: list[str]) -> bool:
     print(" ".join(arguments))
     
@@ -282,21 +273,28 @@ def complete_command(arguments: list[str]) -> bool:
 
 
 def jobs_builtin(arguments: list[str]) -> bool:
-    clean_finished_jobs()
+    global BACKGROUND_JOBS
+
     if not BACKGROUND_JOBS:
         return True
-
-    for job in BACKGROUND_JOBS:
-        if BACKGROUND_JOBS[-1] == job:
+    
+    for index, process in enumerate(BACKGROUND_JOBS, start=1):
+        if BACKGROUND_JOBS[-1] == process:
             marker = "+"
-        elif BACKGROUND_JOBS[-2] == job:
+        elif len(BACKGROUND_JOBS) >= 2 and process == BACKGROUND_JOBS[-2]:
             marker = "-"
         else:
             marker = " "
 
-        original_cmd = " ".join(job.args) if isinstance(job.args, list) else job.args
-        print(f"[{BACKGROUND_JOBS.index(job) + 1}]{marker} Running                 {original_cmd} &")
+        original_cmd = " ".join(process.args) if isinstance(process.args, list) else process.args
 
+        if process.poll() is not None:
+            print(f"[{index}]{marker} Done                    {original_cmd}")
+        else:
+            print(f"[{index}]{marker} Running                 {original_cmd} &")
+
+    BACKGROUND_JOBS = [p for p in BACKGROUND_JOBS if p.poll() is None]
+    
     return True
 
 
