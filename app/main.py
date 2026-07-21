@@ -29,7 +29,7 @@ def load_rc_file() -> None:
                 if not line or line.startswith("#"):
                     continue
                 
-                # run_command(line)
+                run_command(line)
     
     except Exception as e:
         print(f"Error cargando {rc_path}: {e}", file=sys.stderr)
@@ -95,10 +95,38 @@ def read_line_with_autocomplete() -> str:
             
             elif char == '\t':
                 current_text = "".join(buffer)
-                
+                                
                 if " " in buffer:
-                    prefix_to_complete = current_text.rsplit(" ", 1)[-1]
-                    matches = get_file_completions(prefix_to_complete)
+                    parts= current_text.split(" ")
+                    base_cmd = parts[0]
+                    prefix_to_complete = parts[-1]
+                    
+                    if base_cmd in COMPLETION_RULES:
+                        rule = str(COMPLETION_RULES[base_cmd])
+                        
+                        if rule.startswith("-C"):
+                            executable = rule.split(" ", 1)[1].strip("'")
+                            
+                            try:
+                                result = subprocess.run(
+                                    [executable, base_cmd, prefix_to_complete, parts[-1] if len(parts) > 1 else base_cmd],
+                                    capture_output=True,
+                                    text=True
+                                )
+                                
+                                matches = result.stdout.splitlines()
+                                
+                                matches = [m for m in matches if m.startswith(prefix_to_complete)]
+                            
+                            except Exception:
+                                matches = []
+                        
+                        else:
+                            matches = []
+                    
+                    else:
+                        matches = get_file_completions(prefix_to_complete)
+
                 else:
                     prefix_to_complete = current_text
                     matches = get_completions(prefix_to_complete)
@@ -226,7 +254,7 @@ def complete_command(arguments: list[str]) -> bool:
     
     if "-C" in arguments:
         try:
-            with open(rc_path, 'w', encoding="utf-8") as f:
+            with open(rc_path, 'a', encoding="utf-8") as f:
                 f.write("complete " + " ".join(arguments))
         
             rule_parts = []
