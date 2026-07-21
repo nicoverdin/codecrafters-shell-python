@@ -193,6 +193,25 @@ def read_line_with_autocomplete() -> str:
     return "".join(buffer)
 
 
+def clean_finished_jobs() -> None:
+    global BACKGROUND_JOBS
+    
+    job_ids = list(BACKGROUND_JOBS.keys())
+
+    for job_id in list(BACKGROUND_JOBS.keys()):
+        if job_id == job_ids[-1]:
+            marker = "+"
+        elif len(job_ids) >= 2 and job_id == job_ids[-2]:
+            marker = "-"
+        else:
+            marker = " "
+
+        process = BACKGROUND_JOBS[job_id]
+        if process.poll() is not None:
+            print(f"\n[{job_id}]{marker}  Done                    {' '.join(process.args) if isinstance(process.args, list) else proceso.args}")
+            del BACKGROUND_JOBS[job_id]
+
+
 def echo(arguments: list[str]) -> bool:
     print(" ".join(arguments))
     
@@ -398,6 +417,7 @@ def main() -> None:
     load_rc_file()
     
     while(True):
+        clean_finished_jobs()
         sys.stdout = original_stdout
         sys.stderr = original_stderr
         sys.stdout.write("$ ")
