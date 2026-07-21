@@ -208,7 +208,7 @@ def clean_finished_jobs() -> None:
 
         process = BACKGROUND_JOBS[job_id]
         if process.poll() is not None:
-            print(f"\n[{job_id}]{marker}  Done                    {' '.join(process.args) if isinstance(process.args, list) else proceso.args}")
+            print(f"[{job_id}]{marker}  Done                    {' '.join(process.args) if isinstance(process.args, list) else proceso.args}")
             del BACKGROUND_JOBS[job_id]
 
 
