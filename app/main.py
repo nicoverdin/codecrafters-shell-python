@@ -10,6 +10,7 @@ import termios
 Builtin = Callable[[list[str]], bool]
 BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete", "jobs"}
 COMPLETION_RULES = {}
+BACKGROUND_JOBS = []
 HOME = os.getenv("HOME")
 original_stdout = sys.stdout
 original_stderr = sys.stderr
@@ -192,6 +193,14 @@ def read_line_with_autocomplete() -> str:
     return "".join(buffer)
 
 
+def clean_finished_jobs() -> None:
+    for process in BACKGROUND_JOBS:
+        if process.poll() is not None:
+            print(f"\n[Finished] PID {process.pid}")
+            
+            BACKGROUND_JOBS.remove(process)
+
+
 def echo(arguments: list[str]) -> bool:
     print(" ".join(arguments))
     
@@ -316,6 +325,11 @@ def run_command(line: str) -> bool:
     else:
         op_index = -1
     
+    background_exec = False
+    if "&" in parts[-1]:
+        background_exec = True
+        del parts[-1]
+    
     if op_index != -1:
         file_name = parts[op_index + 1]
         try:
@@ -342,7 +356,14 @@ def run_command(line: str) -> bool:
             else:
                 kwargs["stderr"] = output_file
         
-        subprocess.run(parts, **kwargs)
+        if background_exec:
+            process = subprocess.Popen(parts, **kwargs)
+            BACKGROUND_JOBS.append(process)
+            
+            print(f"[{BACKGROUND_JOBS.index(process) + 1}] {process.pid}")
+        else:
+            subprocess.run(parts, **kwargs)
+
         result = True
     else:
         print(f"{command}: command not found")
@@ -358,6 +379,7 @@ def main() -> None:
     load_rc_file()
     
     while(True):
+        clean_finished_jobs()
         sys.stdout = original_stdout
         sys.stderr = original_stderr
         sys.stdout.write("$ ")
