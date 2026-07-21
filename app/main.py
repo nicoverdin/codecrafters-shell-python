@@ -196,7 +196,8 @@ def read_line_with_autocomplete() -> str:
 def clean_finished_jobs() -> None:
     for process in BACKGROUND_JOBS:
         if process.poll() is not None:
-            print(f"\n[Finished] PID {process.pid}")
+            original_cmd = " ".join(process.args) if isinstance(process.args, list) else process.args
+            print(f"[{BACKGROUND_JOBS.index(process) + 1}]+ Done                    {original_cmd}")
             
             BACKGROUND_JOBS.remove(process)
 
@@ -281,6 +282,7 @@ def complete_command(arguments: list[str]) -> bool:
 
 
 def jobs_builtin(arguments: list[str]) -> bool:
+    clean_finished_jobs()
     if not BACKGROUND_JOBS:
         return True
 
@@ -393,7 +395,6 @@ def main() -> None:
     load_rc_file()
     
     while(True):
-        # clean_finished_jobs()
         sys.stdout = original_stdout
         sys.stderr = original_stderr
         sys.stdout.write("$ ")
