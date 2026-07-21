@@ -106,6 +106,8 @@ def read_line_with_autocomplete() -> str:
                         
                         if rule.startswith("-C"):
                             executable = rule.split(" ", 1)[1].strip("'")
+                            os.environ["COMP_LINE"] = current_text
+                            os.environ["COMP_POINT"] = str(len(current_text.encode("utf-8")))
                             
                             try:
                                 result = subprocess.run(
