@@ -109,7 +109,7 @@ def read_line_with_autocomplete() -> str:
                             
                             try:
                                 result = subprocess.run(
-                                    [executable, base_cmd, prefix_to_complete, parts[-1] if len(parts) > 1 else base_cmd],
+                                    [executable, base_cmd, prefix_to_complete, parts[-2] if len(parts) > 1 else base_cmd],
                                     capture_output=True,
                                     text=True
                                 )
