@@ -10,7 +10,7 @@ import termios
 Builtin = Callable[[list[str]], bool]
 BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete", "jobs"}
 COMPLETION_RULES = {}
-BACKGROUND_JOBS = []
+BACKGROUND_JOBS = {}
 HOME = os.getenv("HOME")
 original_stdout = sys.stdout
 original_stderr = sys.stderr
@@ -278,10 +278,12 @@ def jobs_builtin(arguments: list[str]) -> bool:
     if not BACKGROUND_JOBS:
         return True
     
-    for index, process in enumerate(BACKGROUND_JOBS, start=1):
-        if BACKGROUND_JOBS[-1] == process:
+    job_ids = list(BACKGROUND_JOBS.keys())
+    
+    for job_id, process in BACKGROUND_JOBS.items():
+        if job_id == job_ids[-1]:
             marker = "+"
-        elif len(BACKGROUND_JOBS) >= 2 and process == BACKGROUND_JOBS[-2]:
+        elif len(job_ids) >= 2 and job_id == job_ids[-2]:
             marker = "-"
         else:
             marker = " "
@@ -289,11 +291,13 @@ def jobs_builtin(arguments: list[str]) -> bool:
         original_cmd = " ".join(process.args) if isinstance(process.args, list) else process.args
 
         if process.poll() is not None:
-            print(f"[{index}]{marker}  Done                 {original_cmd}")
+            print(f"[{job_id}]{marker}  Done                    {original_cmd}")
         else:
-            print(f"[{index}]{marker}  Running              {original_cmd} &")
+            print(f"[{job_id}]{marker}  Running                 {original_cmd} &")
 
-    BACKGROUND_JOBS = [p for p in BACKGROUND_JOBS if p.poll() is None]
+    for job_id in list(BACKGROUND_JOBS.keys()):
+        if BACKGROUND_JOBS[job_id].poll() is not None:
+            del BACKGROUND_JOBS[job_id]
     
     return True
 
@@ -372,9 +376,10 @@ def run_command(line: str) -> bool:
         
         if background_exec:
             process = subprocess.Popen(parts, **kwargs)
-            BACKGROUND_JOBS.append(process)
+            new_id = max(BACKGROUND_JOBS.keys(), default=0) + 1
+            BACKGROUND_JOBS[new_id] = process
             
-            print(f"[{BACKGROUND_JOBS.index(process) + 1}] {process.pid}")
+            print(f"[{new_id}] {process.pid}")
         else:
             subprocess.run(parts, **kwargs)
 
