@@ -8,7 +8,7 @@ import termios
 
 
 Builtin = Callable[[list[str]], bool]
-BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete"}
+BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete", "jobs"}
 COMPLETION_RULES = {}
 HOME = os.getenv("HOME")
 original_stdout = sys.stdout
@@ -271,6 +271,10 @@ def complete_command(arguments: list[str]) -> bool:
     return True
 
 
+def jobs_builtin(arguments: list[str]) -> bool:
+    return True
+
+
 COMMANDS: dict[str, Builtin] = {
     "echo": echo,
     "exit": exit_shell,
@@ -278,6 +282,7 @@ COMMANDS: dict[str, Builtin] = {
     "pwd": print_working_directory,
     "cd": change_directory,
     "complete": complete_command,
+    "jobs": jobs_builtin,
 }
 
 
