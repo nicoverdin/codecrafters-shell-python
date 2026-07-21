@@ -335,14 +335,11 @@ COMMANDS: dict[str, Builtin] = {
 def run_pipeline(cmd_1_parts: list[str], cmd_2_parts: list[str]) -> bool:
     try:
         p1 = subprocess.Popen(cmd_1_parts, stdout=subprocess.PIPE)
-        p2 = subprocess.Popen(cmd_2_parts, stdin=p1.stdout, stdout=subprocess.PIPE, text=True)
+        p2 = subprocess.Popen(cmd_2_parts, stdin=p1.stdout)
         
         p1.stdout.close()
         
-        final_output, _ = p2.communicate()
-        
-        if final_output:
-            print(final_output, end="")
+        p2.wait()
             
     except FileNotFoundError as e:
         print(f"bash: command not found: {e.filename}", file=sys.stderr)
