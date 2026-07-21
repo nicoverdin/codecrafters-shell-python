@@ -5,6 +5,8 @@ import subprocess
 import os
 import tty
 import termios
+import io
+from contextlib import redirect_stdout
 
 
 Builtin = Callable[[list[str]], bool]
@@ -333,17 +335,39 @@ COMMANDS: dict[str, Builtin] = {
 
 
 def run_pipeline(cmd_1_parts: list[str], cmd_2_parts: list[str]) -> bool:
-    try:
-        p1 = subprocess.Popen(cmd_1_parts, stdout=subprocess.PIPE)
-        p2 = subprocess.Popen(cmd_2_parts, stdin=p1.stdout)
+    base_cmd_1 = cmd_1_parts[0]
+    
+    if base_cmd_1 in BUILTINS:
+        _, *arguments = cmd_1_parts
         
-        p1.stdout.close()
+        memory_buffer = io.StringIO()
         
-        p2.wait()
+        with redirect_stdout(memory_buffer):
+            builtin = COMMANDS.get(base_cmd_1)
             
-    except FileNotFoundError as e:
-        print(f"bash: command not found: {e.filename}", file=sys.stderr)
+            builtin(arguments)
         
+        captured_text = memory_buffer.getvalue()
+        
+        try:
+            p2 = subprocess.Popen(cmd_2_parts, stdin=subprocess.PIPE, text=True)
+            p2.communicate(input=captured_text)
+        
+        except FileNotFoundError as e:
+            print(f"bash: command not found: {e.filename}", file=sys.stderr)
+    
+    else:
+        try:
+            p1 = subprocess.Popen(cmd_1_parts, stdout=subprocess.PIPE)
+            p2 = subprocess.Popen(cmd_2_parts, stdin=p1.stdout)
+            
+            p1.stdout.close()
+            
+            p2.wait()
+                
+        except FileNotFoundError as e:
+            print(f"bash: command not found: {e.filename}", file=sys.stderr)
+            
     return True
 
 
