@@ -289,9 +289,9 @@ def jobs_builtin(arguments: list[str]) -> bool:
         original_cmd = " ".join(process.args) if isinstance(process.args, list) else process.args
 
         if process.poll() is not None:
-            print(f"[{index}]{marker} Done                    {original_cmd}")
+            print(f"[{index}]{marker}  Done                    {original_cmd}")
         else:
-            print(f"[{index}]{marker} Running                 {original_cmd} &")
+            print(f"[{index}]{marker}  Running                 {original_cmd} &")
 
     BACKGROUND_JOBS = [p for p in BACKGROUND_JOBS if p.poll() is None]
     
