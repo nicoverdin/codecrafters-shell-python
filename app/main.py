@@ -264,6 +264,9 @@ def complete_command(arguments: list[str]) -> bool:
         rule = " ".join(rule_parts)
         
         COMPLETION_RULES[command] = rule
+    
+    elif "-r" in arguments:
+        del COMPLETION_RULES[command]
         
     return True
 
