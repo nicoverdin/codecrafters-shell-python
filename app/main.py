@@ -281,7 +281,14 @@ def complete_command(arguments: list[str]) -> bool:
 
 
 def jobs_builtin(arguments: list[str]) -> bool:
-    return True
+    if not BACKGROUND_JOBS:
+        return True
+
+    for job in BACKGROUND_JOBS:
+        original_cmd = " ".join(job.args) if isinstance(job.args, list) else job.args
+        print(f"[{BACKGROUND_JOBS.index(job) + 1}]+ Running                 {original_cmd} &")
+
+        return True
 
 
 COMMANDS: dict[str, Builtin] = {
