@@ -285,10 +285,17 @@ def jobs_builtin(arguments: list[str]) -> bool:
         return True
 
     for job in BACKGROUND_JOBS:
-        original_cmd = " ".join(job.args) if isinstance(job.args, list) else job.args
-        print(f"[{BACKGROUND_JOBS.index(job) + 1}]+ Running                 {original_cmd} &")
+        if BACKGROUND_JOBS[-1] == job:
+            marker = "+"
+        elif BACKGROUND_JOBS[-2] == job:
+            marker = "-"
+        else:
+            marker = " "
 
-        return True
+        original_cmd = " ".join(job.args) if isinstance(job.args, list) else job.args
+        print(f"[{BACKGROUND_JOBS.index(job) + 1}]{marker} Running                 {original_cmd} &")
+
+    return True
 
 
 COMMANDS: dict[str, Builtin] = {
@@ -386,7 +393,7 @@ def main() -> None:
     load_rc_file()
     
     while(True):
-        clean_finished_jobs()
+        # clean_finished_jobs()
         sys.stdout = original_stdout
         sys.stderr = original_stderr
         sys.stdout.write("$ ")
