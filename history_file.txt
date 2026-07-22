@@ -1,3 +1,4 @@
 echo hello
 echo world
+history -w history_file.txt 
 
