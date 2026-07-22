@@ -1,7 +1,6 @@
-import sys
 import shutil
 import subprocess
-import io
+import shlex
 from contextlib import redirect_stdout, redirect_stderr
 
 from app.state import BUILTINS, BACKGROUND_JOBS
@@ -111,7 +110,12 @@ def run_multi_pipeline(command_list: list[list[str]]) -> bool:
 
 
 def run_command(line: str) -> bool:
-    parts = line.split()
+    try:
+        parts = shlex.split(line)
+    except ValueError:
+        print("bash: syntax error")
+        return True
+
     if not parts:
         return True
     
