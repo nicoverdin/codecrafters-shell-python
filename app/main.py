@@ -55,7 +55,9 @@ def main() -> None:
         if not line:
             break
         
-        HISTORY.append(line)
+        if line.strip():
+            HISTORY.append(line)
+
         if not run_command(line):
             break
 

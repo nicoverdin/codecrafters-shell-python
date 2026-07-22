@@ -4,7 +4,7 @@ import tty
 import termios
 import subprocess
 
-from app.state import BUILTINS, COMPLETION_RULES
+from app.state import BUILTINS, COMPLETION_RULES, HISTORY
 
 
 def get_completions(prefix: str) -> list[str]:
@@ -130,10 +130,60 @@ def handle_tab(buffer: list[str], tab_pressed_once: bool) -> bool:
         return False
 
 
+def handle_up_arrow(history_index: int, current_draft: str, buffer: list[str]) -> tuple[bool, int, str]:
+    if history_index > 0:
+        if history_index == len(HISTORY):
+            current_draft = "".join(buffer)
+        
+        history_index -= 1
+        
+        buffer.clear()
+        buffer.extend(list(HISTORY[history_index]))
+        
+        return True, history_index, current_draft
+    
+    return False, history_index, current_draft
+
+
+def handle_down_arrow(history_index: int, current_draft: str, buffer: list[str]) -> tuple[bool, int, str]:
+    if history_index < len(HISTORY):
+        history_index += 1
+        
+        buffer.clear()
+        if history_index == len(HISTORY):
+            buffer.extend(list(current_draft))
+        else:
+            buffer.extend(list(HISTORY[history_index]))
+        
+        return True, history_index, current_draft
+    
+    return False, history_index, current_draft
+
+
+def handle_arrow(buffer: list[str], seq2: str, history_index: int, current_draft: str) -> tuple[int, str]:
+    old_len = len(buffer)
+    changed = False
+    
+    if seq2 == 'A':
+        changed, history_index, current_draft = handle_up_arrow(history_index, current_draft, buffer)
+            
+    elif seq2 == 'B':
+        changed, history_index, current_draft = handle_down_arrow(history_index, current_draft, buffer)
+            
+    if changed:
+        sys.stdout.write('\b' * old_len + ' ' * old_len + '\b' * old_len)
+        sys.stdout.write("".join(buffer))
+        sys.stdout.flush()
+    
+    return history_index, current_draft
+
+
 def read_line_with_autocomplete() -> str:
     old_settings = termios.tcgetattr(sys.stdin)
     buffer = []
     tab_pressed_once = False
+    history_index = len(HISTORY)
+    current_draft = ""
     
     try:
         tty.setcbreak(sys.stdin.fileno())
@@ -152,6 +202,14 @@ def read_line_with_autocomplete() -> str:
             elif char == '\x7f':
                 handle_backspace(buffer)
                 tab_pressed_once = False
+            
+            elif char == '\x1b':
+                seq1 = sys.stdin.read(1)
+                seq2 = sys.stdin.read(1)
+                
+                if seq1 == '[' and seq2 in ('A', 'B'):
+                    history_index, current_draft = handle_arrow(buffer, seq2, history_index, current_draft)
+                    tab_pressed_once = False
         
             else:
                 buffer.append(char)
