@@ -22,6 +22,17 @@ def load_rc_file() -> None:
         print(f"Error cargando {rc_path}: {e}", file=sys.stderr)
 
 
+def load_history_file() -> None:
+    history_file = os.getenv("HISTFILE")
+    
+    with open(history_file, 'r', encoding="utf-8") as f:
+        while True:
+            line = f.readline()
+            if line == "" or not line.strip():
+                break
+            HISTORY.append(line.strip())
+
+
 def clean_finished_jobs() -> None:
     job_ids = list(BACKGROUND_JOBS.keys())
 
@@ -42,6 +53,7 @@ def clean_finished_jobs() -> None:
 
 def main() -> None:
     load_rc_file()
+    load_history_file()
     
     while True:
         clean_finished_jobs()
