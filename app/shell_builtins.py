@@ -110,6 +110,14 @@ def history_builtin(arguments: list[str]) -> bool:
     
     n = len(HISTORY)
     
+    if arguments and "-r" in arguments:
+        path_to_history_file = arguments[-1]
+        with open(path_to_history_file, 'r', encoding="utf-8") as f:
+            for line in iter(f.readline, '\n'):
+                HISTORY.append(line.strip())
+        
+        return True
+    
     if arguments:
         try:
             n = int(arguments[0])
