@@ -127,7 +127,6 @@ def history_builtin(arguments: list[str]) -> bool:
             for line in HISTORY:
                 f.write(f"{line}\n")
             
-            f.write("\n")
         return True
     
     if arguments:
