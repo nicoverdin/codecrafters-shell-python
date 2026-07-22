@@ -1,0 +1,116 @@
+import os
+import sys
+import shutil
+from collections.abc import Callable
+
+from app.state import BUILTINS, COMPLETION_RULES, BACKGROUND_JOBS, HOME
+
+
+Builtin = Callable[[list[str]], bool]
+
+
+def echo(arguments: list[str]) -> bool:
+    print(" ".join(arguments))
+    return True
+
+
+def exit_shell(_:list[str]) -> bool:
+    return False
+
+
+def type_command(arguments: list[str]) -> bool:
+    if not arguments:
+        print("type: missing argument")
+        return True
+    
+    command = arguments[0]
+    if command in BUILTINS:
+        print(f"{command} is a shell builtin")
+    elif executable := shutil.which(command):
+        print(f"{command} is {executable}")
+    else:
+        print(f"{command}: not found")
+    return True
+
+
+def print_working_directory(_: list[str]) -> bool:
+    print(os.getcwd())
+    return True
+
+
+def change_directory(arguments: list[str]) -> bool:
+    directory = arguments[0] if arguments else HOME
+    if directory == "~":
+        directory = HOME
+
+    try:
+        os.chdir(str(directory))
+    except:
+        print(f"cd: {directory}: No such file or directory")
+    return True
+
+
+def complete_command(arguments: list[str]) -> bool:
+    command = arguments[-1]
+    
+    if not arguments or (len(arguments) == 1 and arguments[0] == "-p"):
+        for cmd in sorted(COMPLETION_RULES.keys()):
+            print(f"complete {COMPLETION_RULES[cmd]} {cmd}")
+        return True
+    
+    if arguments[0] == "-p" and len(arguments) == 2:
+        cmd = arguments[1]
+        if cmd in COMPLETION_RULES:
+            print(f"complete {COMPLETION_RULES[cmd]} {cmd}")
+        else:
+            print(f"bash: complete: {cmd}: no completion specification", file=sys.stderr)
+        return True
+    
+    if "-C" in arguments:
+        rule_parts = [arg if arg.startswith("-") else f"'{arg}'" for arg in arguments[:-1]]
+        COMPLETION_RULES[command] = " ".join(rule_parts)
+    elif "-r" in arguments:
+        if command in COMPLETION_RULES:
+            del COMPLETION_RULES[command]
+            
+    return True
+
+
+def jobs_builtin(arguments: list[str]) -> bool:
+    if not BACKGROUND_JOBS:
+        return True
+    
+    job_ids = list(BACKGROUND_JOBS.keys())
+    
+    for job_id, process in BACKGROUND_JOBS.items():
+        if job_id == job_ids[-1]:
+            marker = "+"
+        elif len(job_ids) >= 2 and job_id == job_ids[-2]:
+            marker = "-"
+        else:
+            marker = " "
+
+        original_cmd = " ".join(process.args) if isinstance(process.args, list) else process.args
+
+        if process.poll() is not None:
+            print(f"[{job_id}]{marker}  Done                    {original_cmd}")
+        else:
+            print(f"[{job_id}]{marker}  Running                 {original_cmd} &")
+
+    for job_id in list(BACKGROUND_JOBS.keys()):
+        if BACKGROUND_JOBS[job_id].poll() is not None:
+            del BACKGROUND_JOBS[job_id]
+    
+    return True
+
+
+# Exportamos el diccionario para que el executor lo use
+COMMANDS: dict[str, Builtin] = {
+    "echo": echo,
+    "exit": exit_shell,
+    "type": type_command,
+    "pwd": print_working_directory,
+    "cd": change_directory,
+    "complete": complete_command,
+    "jobs": jobs_builtin,
+}
