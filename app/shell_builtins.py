@@ -3,7 +3,7 @@ import sys
 import shutil
 from collections.abc import Callable
 
-from app.state import BUILTINS, COMPLETION_RULES, BACKGROUND_JOBS, HOME
+from app.state import BUILTINS, COMPLETION_RULES, BACKGROUND_JOBS, HOME, HISTORY
 
 
 Builtin = Callable[[list[str]], bool]
@@ -104,6 +104,16 @@ def jobs_builtin(arguments: list[str]) -> bool:
     return True
 
 
+def history_builtin(arguments: list[str]) -> bool:
+    if not HISTORY:
+        return True
+    
+    for i, line in enumerate(HISTORY, start=1):
+        print(f"    {i}  {line}")
+    
+    return True
+
+
 # Exportamos el diccionario para que el executor lo use
 COMMANDS: dict[str, Builtin] = {
     "echo": echo,
@@ -113,4 +123,5 @@ COMMANDS: dict[str, Builtin] = {
     "cd": change_directory,
     "complete": complete_command,
     "jobs": jobs_builtin,
+    "history": history_builtin,
 }

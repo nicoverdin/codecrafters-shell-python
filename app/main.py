@@ -1,7 +1,7 @@
 import os
 import sys
 
-from app.state import HOME, BACKGROUND_JOBS, original_stdout, original_stderr
+from app.state import HOME, BACKGROUND_JOBS, HISTORY, original_stdout, original_stderr
 from app.executor import run_command
 from app.terminal import read_line_with_autocomplete
 
@@ -55,6 +55,7 @@ def main() -> None:
         if not line:
             break
         
+        HISTORY.append(line)
         if not run_command(line):
             break
 
