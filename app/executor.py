@@ -1,6 +1,7 @@
 import shutil
 import subprocess
 import shlex
+import os
 from contextlib import redirect_stdout, redirect_stderr
 
 from app.state import BUILTINS, BACKGROUND_JOBS
@@ -86,25 +87,66 @@ def execute_single_command(parts: list[str], file_name: str | None, output_type:
 
 def run_multi_pipeline(command_list: list[list[str]]) -> bool:
     processes = []
-    actual_input = None
+    actual_input = None 
 
-    for i, parts_cmd in enumerate(command_list):
+    for i, cmd_parts in enumerate(command_list):
         is_last = (i == len(command_list) - 1)
-        
         output_destiny = None if is_last else subprocess.PIPE
 
-        p = subprocess.Popen(
-            parts_cmd, 
-            stdin=actual_input, 
-            stdout=output_destiny
-        )
-        processes.append(p)
-        actual_input = p.stdout 
+        base_cmd = cmd_parts[0]
+
+        if base_cmd in BUILTINS:
+            if actual_input is not None:
+                if hasattr(actual_input, 'close'):
+                    actual_input.close()
+                elif isinstance(actual_input, int):
+                    os.close(actual_input)
+                actual_input = None
+
+            builtin = COMMANDS.get(base_cmd)
+            args = cmd_parts[1:]
+
+            if is_last:
+                if builtin:
+                    builtin(args)
+            else:
+                memory_buffer = io.StringIO()
+                with redirect_stdout(memory_buffer):
+                    if builtin:
+                        builtin(args)
+
+                text = memory_buffer.getvalue()
+                
+                read_fd, write_fd = os.pipe()
+                os.write(write_fd, text.encode("utf-8"))
+                os.close(write_fd)
+                
+                actual_input = read_fd
+
+        else:
+            try:
+                p = subprocess.Popen(
+                    cmd_parts, 
+                    stdin=actual_input, 
+                    stdout=output_destiny
+                )
+                processes.append(p)
+                
+                if isinstance(actual_input, int):
+                    os.close(actual_input)
+                    
+                actual_input = p.stdout 
+                
+            except FileNotFoundError as e:
+                print(f"bash: command not found: {e.filename}", file=sys.stderr)
+                break
 
     for p in processes[:-1]:
-        p.stdout.close()
+        if p.stdout:
+            p.stdout.close()
 
-    processes[-1].wait()
+    for p in processes:
+        p.wait()
         
     return True
 
