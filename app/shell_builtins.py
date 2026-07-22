@@ -108,8 +108,19 @@ def history_builtin(arguments: list[str]) -> bool:
     if not HISTORY:
         return True
     
-    for i, line in enumerate(HISTORY, start=1):
-        print(f"    {i}  {line}")
+    n = len(HISTORY)
+    
+    if arguments:
+        try:
+            n = int(arguments[0])
+        except ValueError:
+            print(f"bash: history: {arguments[0]}: numeric argument required", file=sys.stderr)
+            return True
+    
+    start_index = max(0, len(HISTORY) - n)
+
+    for i, line in enumerate(HISTORY[start_index:], start=start_index + 1):
+        print(f"{i:>5}  {line}")
     
     return True
 
