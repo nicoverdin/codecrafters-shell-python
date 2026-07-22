@@ -110,32 +110,32 @@ def history_builtin(arguments: list[str]) -> bool:
     if not HISTORY:
         return True
     
-    path_to_history_file = arguments[-1]
-    if "-r" in arguments:
-        with open(path_to_history_file, 'r', encoding="utf-8") as f:
-            while True:
-                line = f.readline()
-                if line == "" or not line.strip():
-                    break
-                HISTORY.append(line.strip())
-        
-        return True
-    
-    if "-w" in arguments:
-        with open(path_to_history_file, 'w', encoding="utf-8") as f:
-            for line in HISTORY:
-                f.write(f"{line}\n")
+    if arguments and ("-r" in arguments or"-w" in arguments or "-a" in arguments):
+        path_to_history_file = arguments[-1]
+        if "-r" in arguments:
+            with open(path_to_history_file, 'r', encoding="utf-8") as f:
+                while True:
+                    line = f.readline()
+                    if line == "" or not line.strip():
+                        break
+                    HISTORY.append(line.strip())
+            
+        elif "-w" in arguments:
+            with open(path_to_history_file, 'w', encoding="utf-8") as f:
+                for line in HISTORY:
+                    f.write(f"{line}\n")
+
+            HISTORY_SYNC_INDEX = len(HISTORY)
+
+        elif "-a" in arguments:
+            with open(path_to_history_file, 'a', encoding="utf-8") as f:
+                for line in HISTORY[HISTORY_SYNC_INDEX:]:
+                    f.write(f"{line}\n")
+            
+            HISTORY_SYNC_INDEX = len(HISTORY)
 
         return True
-    
-    if "-a" in arguments:
-        with open(path_to_history_file, 'a', encoding="utf-8") as f:
-            for line in HISTORY[HISTORY_SYNC_INDEX:]:
-                f.write(f"{line}\n")
         
-        HISTORY_SYNC_INDEX = len(HISTORY)
-        return True
-    
     n = len(HISTORY)
 
     if arguments:
