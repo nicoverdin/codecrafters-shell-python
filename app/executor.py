@@ -120,7 +120,18 @@ def run_command(line: str) -> bool:
         return True
     
     if "|" in parts:
-        commands = [cmd.split() for cmd in line.split("|")]
+        commands = []
+        sub_cmd = []
+        for token in parts:
+            if token == "|":
+                commands.append(sub_cmd)
+                sub_cmd = []
+            else:
+                sub_cmd.append(token)
+        
+        if sub_cmd:
+            commands.append(sub_cmd)
+            
         return run_multi_pipeline(commands)
     
     parts, is_background = extract_background(parts)
