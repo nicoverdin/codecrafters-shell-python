@@ -10,3 +10,4 @@ BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete", "jobs", "history"}
 COMPLETION_RULES = {}
 BACKGROUND_JOBS = {}
 HISTORY = []
+HISTORY_SYNC_INDEX = 0

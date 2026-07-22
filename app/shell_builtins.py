@@ -3,7 +3,7 @@ import sys
 import shutil
 from collections.abc import Callable
 
-from app.state import BUILTINS, COMPLETION_RULES, BACKGROUND_JOBS, HOME, HISTORY
+from app.state import BUILTINS, COMPLETION_RULES, BACKGROUND_JOBS, HOME, HISTORY, HISTORY_SYNC_INDEX
 
 
 Builtin = Callable[[list[str]], bool]
@@ -105,13 +105,13 @@ def jobs_builtin(arguments: list[str]) -> bool:
 
 
 def history_builtin(arguments: list[str]) -> bool:
+    global HISTORY_SYNC_INDEX
+
     if not HISTORY:
         return True
     
-    n = len(HISTORY)
-    
-    if arguments and "-r" in arguments:
-        path_to_history_file = arguments[-1]
+    path_to_history_file = arguments[-1]
+    if "-r" in arguments:
         with open(path_to_history_file, 'r', encoding="utf-8") as f:
             while True:
                 line = f.readline()
@@ -121,18 +121,23 @@ def history_builtin(arguments: list[str]) -> bool:
         
         return True
     
-    if arguments and ("-w" in arguments or "-a"):
-        mode = 'w' if "-w" in arguments else 'a'
-        path_to_history_file = arguments[-1]
-        with open(path_to_history_file, mode, encoding="utf-8") as f:
+    if "-w" in arguments:
+        with open(path_to_history_file, 'w', encoding="utf-8") as f:
             for line in HISTORY:
                 f.write(f"{line}\n")
-            
-        if mode == 'a':
-            HISTORY.clear()
 
         return True
     
+    if "-a" in arguments:
+        with open(path_to_history_file, 'a', encoding="utf-8") as f:
+            for line in HISTORY[HISTORY_SYNC_INDEX:]:
+                f.write(f"{line}\n")
+        
+        HISTORY_SYNC_INDEX = len(HISTORY)
+        return True
+    
+    n = len(HISTORY)
+
     if arguments:
         try:
             n = int(arguments[0])
