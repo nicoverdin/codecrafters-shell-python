@@ -32,6 +32,14 @@ def load_history_file() -> None:
                 HISTORY.append(line.strip())
 
 
+def write_history_file() -> None:
+    if history_file := os.getenv("HISTFILE"):
+        with open(history_file, 'w', encoding="utf-8") as f:
+            with open(path_to_history_file, 'w', encoding="utf-8") as f:
+                for line in HISTORY:
+                    f.write(f"{line}\n")
+
+
 def clean_finished_jobs() -> None:
     job_ids = list(BACKGROUND_JOBS.keys())
 
@@ -74,4 +82,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        write_history_file()
