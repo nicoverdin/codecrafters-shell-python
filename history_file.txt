@@ -1,4 +1,7 @@
+cat history_file.txt 
 echo hello
 echo world
 history -w history_file.txt 
-
+echo nuevo
+echo comando
+history -a history_file.txt 

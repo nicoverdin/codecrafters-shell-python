@@ -121,9 +121,10 @@ def history_builtin(arguments: list[str]) -> bool:
         
         return True
     
-    if arguments and "-w" in arguments:
+    if arguments and ("-w" in arguments or "-a"):
+        mode = 'w' if "-w" in arguments else 'a'
         path_to_history_file = arguments[-1]
-        with open(path_to_history_file, 'w', encoding="utf-8") as f:
+        with open(path_to_history_file, mode, encoding="utf-8") as f:
             for line in HISTORY:
                 f.write(f"{line}\n")
             
