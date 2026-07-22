@@ -6,7 +6,7 @@ HOME = os.getenv("HOME")
 original_stdout = sys.stdout
 original_stderr = sys.stderr
 
-BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete", "jobs", "history"}
+BUILTINS = {"exit", "echo", "type", "pwd", "cd", "complete", "jobs", "history", "declare"}
 COMPLETION_RULES = {}
 BACKGROUND_JOBS = {}
 HISTORY = []
