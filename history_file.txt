@@ -5,3 +5,13 @@ history -w history_file.txt
 echo nuevo
 echo comando
 history -a history_file.txt 
+ls
+cat history_file.txt 
+echo nuevo
+history -a history_file.txt 
+ls
+cat history_file.txt 
+echo nuevo
+history -a history_file.txt 
+echo nuevonuevo
+history -a history_file.txt 

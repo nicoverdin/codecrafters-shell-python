@@ -128,6 +128,9 @@ def history_builtin(arguments: list[str]) -> bool:
             for line in HISTORY:
                 f.write(f"{line}\n")
             
+        if mode == 'a':
+            HISTORY = []
+
         return True
     
     if arguments:
