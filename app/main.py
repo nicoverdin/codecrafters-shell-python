@@ -35,7 +35,7 @@ def load_history_file() -> None:
 def write_history_file() -> None:
     if history_file := os.getenv("HISTFILE"):
         with open(history_file, 'w', encoding="utf-8") as f:
-            with open(path_to_history_file, 'w', encoding="utf-8") as f:
+            with open(history_file, 'w', encoding="utf-8") as f:
                 for line in HISTORY:
                     f.write(f"{line}\n")
 
