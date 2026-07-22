@@ -2,6 +2,7 @@ import shutil
 import subprocess
 import shlex
 import os
+import io
 from contextlib import redirect_stdout, redirect_stderr
 
 from app.state import BUILTINS, BACKGROUND_JOBS
