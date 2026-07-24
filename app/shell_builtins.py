@@ -152,6 +152,17 @@ def history_builtin(arguments: list[str]) -> bool:
     return True
 
 
+def valid_variable(variable: str) -> bool:
+    if not variable[0].isalpha() and not variable[0] == '_':
+        return False
+    
+    for ch in variable:
+        if not ch.isalnum() and not ch == '_':
+            return False
+    
+    return True
+
+
 def declare_builtin(arguments: list[str]) -> bool:
     if not arguments:
         return True
@@ -167,7 +178,7 @@ def declare_builtin(arguments: list[str]) -> bool:
     
     if len(arguments) == 1 and '=' in arguments[0]:
         variable, value = arguments[0].split("=")
-        if not variable[0].isalpha() and not variable[0] == '_':
+        if not valid_variable(variable):
             print(f"declare: `{arguments[0]}': not a valid identifier")
             return True
 
