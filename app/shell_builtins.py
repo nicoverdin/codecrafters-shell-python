@@ -167,6 +167,10 @@ def declare_builtin(arguments: list[str]) -> bool:
     
     if len(arguments) == 1 and '=' in arguments[0]:
         variable, value = arguments[0].split("=")
+        if not variable[0].isalpha() and not variable[0] == '_':
+            print(f"declare: `{arguments[0]}': not a valid identifier")
+            return True
+
         VARIABLES[variable] = value
         return True
 
