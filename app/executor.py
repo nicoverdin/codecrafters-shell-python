@@ -5,7 +5,7 @@ import os
 import io
 from contextlib import redirect_stdout, redirect_stderr
 
-from app.state import BUILTINS, BACKGROUND_JOBS
+from app.state import BUILTINS, BACKGROUND_JOBS, VARIABLES
 from app.shell_builtins import COMMANDS
 
 
@@ -162,6 +162,8 @@ def run_command(line: str) -> bool:
     if not parts:
         return True
     
+    parts = [VARIABLES[part.strip("$")] if part.startswith("$") else part for part in parts]
+
     if "|" in parts:
         commands = []
         sub_cmd = []
