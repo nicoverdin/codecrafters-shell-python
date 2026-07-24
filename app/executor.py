@@ -37,6 +37,18 @@ def extract_redirection(parts: list[str]) -> tuple[list[str], str | None, str, s
     return parts, None, "std", "w"
 
 
+def process_variables(parts: list[str]) -> list[str]:
+    for i, part in enumerate(parts):
+        if '$' in part:
+            idx = part.index("$")
+            variable = part[idx + 1:]
+            value = VARIABLES[variable]
+            final_value = part[:idx] + value
+            parts[i] = final_value
+    
+    return parts
+
+
 def execute_single_command(parts: list[str], file_name: str | None, output_type: str, mode: str, bg: bool) -> bool:
     command, *arguments = parts
     output_file = None
@@ -162,13 +174,7 @@ def run_command(line: str) -> bool:
     if not parts:
         return True
     
-    for i, part in enumerate(parts):
-        if '$' in part:
-            idx = part.index("$")
-            variable = part[idx + 1:]
-            value = VARIABLES[variable]
-            final_value = part[:idx] + value
-            parts[i] = final_value
+    parts = process_variables(parts)
     
     if "|" in parts:
         commands = []
