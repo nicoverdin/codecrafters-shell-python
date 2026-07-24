@@ -3,7 +3,7 @@ import sys
 import shutil
 from collections.abc import Callable
 
-from app.state import BUILTINS, COMPLETION_RULES, BACKGROUND_JOBS, HOME, HISTORY, HISTORY_SYNC_INDEX
+from app.state import BUILTINS, COMPLETION_RULES, BACKGROUND_JOBS, HOME, HISTORY, HISTORY_SYNC_INDEX, VARIABLES
 
 
 Builtin = Callable[[list[str]], bool]
@@ -158,7 +158,16 @@ def declare_builtin(arguments: list[str]) -> bool:
     
     if arguments[0] == "-p" and len(arguments) == 2:
         variable = arguments[-1]
-        print(f"declare: {variable}: not found")
+        if variable not in VARIABLES.keys():
+            print(f"declare: {variable}: not found")
+            return True
+
+        print(f"declare -- {variable}=\"{VARIABLES[variable]}\"")
+        return True
+    
+    if len(arguments) == 1 and '=' in arguments[0]:
+        variable, value = arguments[0].split("=")
+        VARIABLES[variable] = value
         return True
 
 
