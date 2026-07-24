@@ -50,9 +50,7 @@ def change_directory(arguments: list[str]) -> bool:
     return True
 
 
-def complete_command(arguments: list[str]) -> bool:
-    command = arguments[-1]
-    
+def complete_command(arguments: list[str]) -> bool:    
     if not arguments or (len(arguments) == 1 and arguments[0] == "-p"):
         for cmd in sorted(COMPLETION_RULES.keys()):
             print(f"complete {COMPLETION_RULES[cmd]} {cmd}")
@@ -66,6 +64,7 @@ def complete_command(arguments: list[str]) -> bool:
             print(f"bash: complete: {cmd}: no completion specification", file=sys.stderr)
         return True
     
+    command = arguments[-1]
     if "-C" in arguments:
         rule_parts = [arg if arg.startswith("-") else f"'{arg}'" for arg in arguments[:-1]]
         COMPLETION_RULES[command] = " ".join(rule_parts)
@@ -153,6 +152,16 @@ def history_builtin(arguments: list[str]) -> bool:
     return True
 
 
+def declare_builtin(arguments: list[str]) -> bool:
+    if not arguments:
+        return True
+    
+    if arguments[0] == "-p" and len(arguments) == 2:
+        variable = arguments[-1]
+        print(f"declare: {variable}: not found")
+        return True
+
+
 # Exportamos el diccionario para que el executor lo use
 COMMANDS: dict[str, Builtin] = {
     "echo": echo,
@@ -163,4 +172,5 @@ COMMANDS: dict[str, Builtin] = {
     "complete": complete_command,
     "jobs": jobs_builtin,
     "history": history_builtin,
+    "declare": declare_builtin,
 }
