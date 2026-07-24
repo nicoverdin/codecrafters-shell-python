@@ -162,8 +162,14 @@ def run_command(line: str) -> bool:
     if not parts:
         return True
     
-    parts = [VARIABLES[part.strip("$")] if part.startswith("$") else part for part in parts]
-
+    for i, part in enumerate(parts):
+        if '$' in part:
+            idx = part.index("$")
+            variable = part[idx + 1:]
+            value = VARIABLES[variable]
+            final_value = part[:idx] + value
+            parts[i] = final_value
+    
     if "|" in parts:
         commands = []
         sub_cmd = []
