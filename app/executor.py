@@ -39,12 +39,26 @@ def extract_redirection(parts: list[str]) -> tuple[list[str], str | None, str, s
 
 def process_variables(parts: list[str]) -> list[str]:
     for i, part in enumerate(parts):
+        final_value = part
+
+        while "${" in part:
+            idx = part.index("$")
+            start = part.index("{")
+            end = part.index("}")
+            
+            variable = part[start + 1 : end]
+            value = VARIABLES[variable]
+            final_value = part[:idx] + value + part[end + 1:]
+            part = final_value
+            
+
         if '$' in part:
             idx = part.index("$")
             variable = part[idx + 1:]
             value = VARIABLES[variable]
             final_value = part[:idx] + value
-            parts[i] = final_value
+
+        parts[i] = final_value
     
     return parts
 
