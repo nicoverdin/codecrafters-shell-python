@@ -3,6 +3,7 @@ import subprocess
 import shlex
 import os
 import io
+import re
 from contextlib import redirect_stdout, redirect_stderr
 
 from app.state import BUILTINS, BACKGROUND_JOBS, VARIABLES
@@ -38,27 +39,15 @@ def extract_redirection(parts: list[str]) -> tuple[list[str], str | None, str, s
 
 
 def process_variables(parts: list[str]) -> list[str]:
+    pattern = re.compile(r'\$\{(.+?)\}|\$([a-zA-Z0-9_]+)')
+
+    def replacer(match) -> str:
+        var_name = match.group(1) or match.group(2)
+        
+        return VARIABLES.get(var_name, "")
+
     for i, part in enumerate(parts):
-        final_value = part
-
-        while "${" in part:
-            idx = part.index("$")
-            start = part.index("{")
-            end = part.index("}")
-            
-            variable = part[start + 1 : end]
-            value = VARIABLES[variable]
-            final_value = part[:idx] + value + part[end + 1:]
-            part = final_value
-            
-
-        if '$' in part:
-            idx = part.index("$")
-            variable = part[idx + 1:]
-            value = VARIABLES[variable]
-            final_value = part[:idx] + value
-
-        parts[i] = final_value
+        parts[i] = pattern.sub(replacer, part)
     
     return parts
 
