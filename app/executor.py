@@ -43,13 +43,20 @@ def process_variables(parts: list[str]) -> list[str]:
 
     def replacer(match) -> str:
         var_name = match.group(1) or match.group(2)
-        
         return VARIABLES.get(var_name, "")
 
-    for i, part in enumerate(parts):
-        parts[i] = pattern.sub(replacer, part)
+    final_parts = []
     
-    return parts
+    for part in parts:
+        if part == "":
+            final_parts.append(part)
+        
+        new_part = pattern.sub(replacer, part)
+        
+        if new_part != "":
+            final_parts.append(new_part)
+
+    return final_parts
 
 
 def execute_single_command(parts: list[str], file_name: str | None, output_type: str, mode: str, bg: bool) -> bool:
