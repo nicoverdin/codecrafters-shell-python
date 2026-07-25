@@ -1,0 +1,5 @@
+type history
+type awk
+echo "El usuario $USER ejecutando código en ${PWD}"
+clear
+history -a

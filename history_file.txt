@@ -15,3 +15,7 @@ echo nuevo
 history -a history_file.txt 
 echo nuevonuevo
 history -a history_file.txt 
+echo "Probando autocompletado..."
+ls -la | grep "txt"
+type exit
+history -a history_file.txt 
